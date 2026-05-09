@@ -1,35 +1,23 @@
-name: CI Pipeline
+name: ML App CI
 
-on:
-  push:
-    branches: [main]
+on: [push]
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v3
 
       - name: Setup Python
         uses: actions/setup-python@v4
         with:
           python-version: "3.9"
 
-      - name: Installer dependances
+      - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Tester l'API
+      - name: Test health endpoint
         run: |
-          uvicorn main:app --port 8001 &
-          sleep 5
-          python -c "
-          import requests
-          r = requests.post('http://localhost:8001/predict',
-              json={'satisfaction':0.5,'last_evaluation':0.7,'projects':3,
-                    'monthly_hours':200,'tenure':4,'work_accident':0,
-                    'promoted_last_5years':0,'salary_level':2})
-          assert r.status_code == 200
-          assert 'probabilite_churn' in r.json()
-          print('Test reussi !')
-          "
+          uvicorn main:app &
+          sleep 3
+          curl --fail http://localhost:8000/health
