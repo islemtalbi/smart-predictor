@@ -1,0 +1,23 @@
+artifact_path: file:C:/Users/hp/smart-predictor/mlruns/2/models/m-3a46f2d2bcd043358c8be676d369c09b/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.14.3
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.8.0
+    skops_trusted_types: null
+mlflow_version: 3.10.1
+model_id: m-3a46f2d2bcd043358c8be676d369c09b
+model_size_bytes: 106800
+model_uuid: m-3a46f2d2bcd043358c8be676d369c09b
+prompts: null
+run_id: 279593487cad40ec9bd49a3408303239
+utc_time_created: '2026-05-09 20:56:10.214749'

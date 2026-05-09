@@ -1,18 +1,16 @@
-import joblib
+import mlflow.sklearn
 import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel
 import os, csv
-from datetime import datetime
 
 app = FastAPI()
 
-model = joblib.load("model.pkl")
-print("✅ Modèle chargé avec succès !")
+# Charger le modèle depuis MLflow
+model = mlflow.sklearn.load_model("mlruns/2/models/m-3a46f2d2bcd043358c8be676d369c09b/artifacts")
 
-os.makedirs("logs", exist_ok=True)
-
-class Client(BaseModel):
+# Schéma des données d'entrée
+class EmployeeData(BaseModel):
     satisfaction: float
     last_evaluation: float
     projects: int
@@ -22,28 +20,27 @@ class Client(BaseModel):
     promoted_last_5years: int
     salary_level: int
 
-@app.get("/")
-def home():
-    return {"status": "API opérationnelle 🚀"}
+os.makedirs("logs", exist_ok=True)
+LOG_FILE = "logs/current_data.csv"
 
 @app.post("/predict")
-def predict(client: Client):
-    df = pd.DataFrame([client.dict()])
+def predict(data: EmployeeData):
+    row = data.dict()
+    df = pd.DataFrame([row])
     proba = model.predict_proba(df)[0][1]
-    result = "Churn ⚠️" if proba > 0.5 else "Fidèle ✅"
+    prediction = int(proba > 0.5)
 
-    with open("logs/current_data.csv", "a", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow([
-            datetime.now(),
-            client.satisfaction, client.last_evaluation,
-            client.projects, client.monthly_hours,
-            client.tenure, client.work_accident,
-            client.promoted_last_5years, client.salary_level,
-            round(proba, 3)
-        ])
+    # Sauvegarder pour le monitoring
+    row["churn_proba"] = proba
+    file_exists = os.path.isfile(LOG_FILE)
+    with open(LOG_FILE, "a", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=row.keys())
+        if not file_exists:
+            writer.writeheader()
+        writer.writerow(row)
 
-    return {
-        "probabilite_churn": round(proba, 3),
-        "prediction": result
-    }
+    return {"churn_probability": round(proba, 3), "prediction": prediction}
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
